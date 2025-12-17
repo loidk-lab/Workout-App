@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Workout Tracker V2</title>
+
+<style>
+body {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #0e0e0e;
+  color: #fff;
+  margin: 0;
+  padding: 20px;
+}
+
+h1, h2 {
+  text-align: center;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 10px;
+  border: none;
+  font-size: 16px;
+}
+
+input, select {
+  background: #1c1c1c;
+  color: white;
+}
+
+button {
+  background: #4caf50;
+  font-weight: bold;
+}
+
+.delete {
+  background: #ff5252;
+  margin-top: 6px;
+}
+
+.workout {
+  background: #1a1a1a;
+  padding: 12px;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+
+.small {
+  color: #aaa;
+  font-size: 14px;
+}
+.pr {
+  color: gold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Workout Tracker</h1>
+
+<input id="exercise" placeholder="Exercise (e.g. Bench Press)" />
+<input id="sets" type="number" placeholder="Sets" />
+<input id="reps" type="number" placeholder="Reps" />
+<input id="weight" type="number" placeholder="Weight (kg)" />
+
+<button onclick="addWorkout()">Save Workout</button>
+
+<h2>Filter</h2>
+<select id="filter" onchange="render()">
+  <option value="">All Exercises</option>
+</select>
+
+<h2>History</h2>
+<div id="history"></div>
+
+<script>
+let workouts = JSON.parse(localStorage.getItem("workouts")) || [];
+
+function addWorkout() {
+  const workout = {
+    id: Date.now(),
+    exercise: exercise.value.trim(),
+    sets: +sets.value,
+    reps: +reps.value,
+    weight: +weight.value,
+    date: new Date().toLocaleDateString()
+  };
+
+  if (!workout.exercise || !workout.sets || !workout.reps) return;
+
+  workouts.unshift(workout);
+  localStorage.setItem("workouts", JSON.stringify(workouts));
+
+  exercise.value = sets.value = reps.value = weight.value = "";
+  render();
+}
+
+function volume(w) {
+  return w.sets * w.reps * (w.weight || 0);
+}
+
+function deleteWorkout(id) {
+  workouts = workouts.filter(w => w.id !== id);
+  localStorage.setItem("workouts", JSON.stringify(workouts));
+  render();
+}
+
+function render() {
+  history.innerHTML = "";
+  filter.innerHTML = '<option value="">All Exercises</option>';
+
+  const exercises = [...new Set(workouts.map(w => w.exercise))];
+  exercises.forEach(e => {
+    filter.innerHTML += `<option value="${e}">${e}</option>`;
+  });
+
+  const selected = filter.value;
+
+  workouts
+    .filter(w => !selected || w.exercise === selected)
+    .forEach(w => {
+      const vols = workouts
+        .filter(x => x.exercise === w.exercise)
+        .map(volume);
+      const isPR = volume(w) === Math.max(...vols);
+
+      history.innerHTML += `
+        <div class="workout">
+          <strong>${w.exercise} ${isPR ? '🏆' : ''}</strong><br/>
+          ${w.sets} x ${w.reps} @ ${w.weight || 0}kg<br/>
+          <span class="small">Volume: ${volume(w)}</span><br/>
+          <span class="small">${w.date}</span>
+          <button class="delete" onclick="deleteWorkout(${w.id})">Delete</button>
+        </div>
+      `;
+    });
+}
+
+render();
+</script>
+
+</body>
+</html>
